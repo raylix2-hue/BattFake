@@ -1,14 +1,10 @@
 package com.raylix.battfake;
 
-import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Editable;
@@ -30,12 +26,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    private static final int REQ_OVERLAY = 10;
-    private static final int REQ_NOTIF = 11;
-
     private BatteryBadgeView previewBadge;
     private EditText valueInput;
     private Button toggleBtn;
+    private TextView statusPill;
     private TextView xLabel, yLabel, sizeLabel;
     private SeekBar xSeek, ySeek, sizeSeek;
     private Switch chargingSwitch, maskSwitch;
@@ -71,26 +65,27 @@ public class MainActivity extends Activity {
         LinearLayout titleBox = new LinearLayout(this);
         titleBox.setOrientation(LinearLayout.VERTICAL);
         TextView title = makeText("BattFake", 22, Color.WHITE, true);
-        TextView subtitle = makeText("100 % graphique • sans root", 13, Color.parseColor("#8E929B"), false);
+        TextView subtitle = makeText("Au-dessus de la barre d'état • sans root", 13, Color.parseColor("#8E929B"), false);
         titleBox.addView(title);
         titleBox.addView(subtitle);
-        header.addView(titleBox);
+        header.addView(titleBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        statusPill = makeText("Inactif", 11, Color.parseColor("#FCA5A5"), true);
+        statusPill.setPadding(dp(10), dp(5), dp(10), dp(5));
+        statusPill.setBackground(rounded(Color.parseColor("#3B1418"), dp(12), Color.TRANSPARENT, 0));
+        header.addView(statusPill);
         root.addView(header);
 
-        // Live preview card (looks like a real phone status bar)
+        // Live preview card
         LinearLayout previewCard = makeCard(dp(18), dp(18));
-        previewCard.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout fakeBar = new LinearLayout(this);
         fakeBar.setOrientation(LinearLayout.HORIZONTAL);
         fakeBar.setGravity(Gravity.CENTER_VERTICAL);
         fakeBar.setPadding(dp(16), dp(12), dp(16), dp(12));
         fakeBar.setBackground(rounded(Color.parseColor("#000000"), dp(14), Color.parseColor("#24262B"), dp(1)));
-        TextView fakeClock = makeText("21:30", 13, Color.WHITE, true);
-        fakeBar.addView(fakeClock);
-        View spacer = new View(this);
-        fakeBar.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView fakeWifi = makeText("5G  ", 11, Color.parseColor("#D0D3D9"), true);
-        fakeBar.addView(fakeWifi);
+        fakeBar.addView(makeText("21:30", 13, Color.WHITE, true));
+        fakeBar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        fakeBar.addView(makeText("5G  ", 11, Color.parseColor("#D0D3D9"), true));
         previewBadge = new BatteryBadgeView(this);
         fakeBar.addView(previewBadge);
         previewCard.addView(makeLabel("APERÇU BARRE D'ÉTAT"));
@@ -123,7 +118,6 @@ public class MainActivity extends Activity {
         lpIn.topMargin = dp(4);
         inputCard.addView(inputRow, lpIn);
 
-        // Quick preset chips
         HorizontalScrollView presetScroll = new HorizontalScrollView(this);
         presetScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout presetRow = new LinearLayout(this);
@@ -146,11 +140,18 @@ public class MainActivity extends Activity {
         // Primary action button
         toggleBtn = new Button(this);
         toggleBtn.setAllCaps(false);
-        toggleBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        toggleBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         toggleBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         toggleBtn.setPadding(dp(16), dp(14), dp(16), dp(14));
         toggleBtn.setOnClickListener(v -> onToggleClicked());
         root.addView(toggleBtn, marginTop(14));
+
+        // Secondary button to open accessibility settings anytime
+        TextView openA11y = makeText("Ouvrir les paramètres d'Accessibilité", 13, Color.parseColor("#8E929B"), false);
+        openA11y.setGravity(Gravity.CENTER);
+        openA11y.setPadding(0, dp(10), 0, dp(4));
+        openA11y.setOnClickListener(v -> openAccessibilitySettings());
+        root.addView(openA11y);
 
         // Customization card
         LinearLayout customCard = makeCard(dp(18), dp(18));
@@ -159,8 +160,7 @@ public class MainActivity extends Activity {
         styleRow.setOrientation(LinearLayout.HORIZONTAL);
         customCard.addView(styleRow, marginTop(8));
 
-        TextView cLbl = makeLabel("COULEUR");
-        customCard.addView(cLbl, marginTop(16));
+        customCard.addView(makeLabel("COULEUR"), marginTop(16));
         HorizontalScrollView colorScroll = new HorizontalScrollView(this);
         colorScroll.setHorizontalScrollBarEnabled(false);
         colorRow = new LinearLayout(this);
@@ -168,7 +168,6 @@ public class MainActivity extends Activity {
         colorScroll.addView(colorRow);
         customCard.addView(colorScroll, marginTop(8));
 
-        // Switches
         chargingSwitch = makeSwitch("Icône de charge (éclair)", Prefs.isCharging(this));
         chargingSwitch.setOnCheckedChangeListener((b, checked) -> {
             Prefs.of(this).edit().putBoolean(Prefs.KEY_CHARGING, checked).apply();
@@ -183,7 +182,6 @@ public class MainActivity extends Activity {
         });
         customCard.addView(maskSwitch, marginTop(10));
 
-        // Sliders
         xLabel = makeText("", 13, Color.parseColor("#C6CAD2"), false);
         customCard.addView(xLabel, marginTop(16));
         xSeek = makeSeek(250, Prefs.getOffsetX(this));
@@ -196,7 +194,7 @@ public class MainActivity extends Activity {
 
         sizeLabel = makeText("", 13, Color.parseColor("#C6CAD2"), false);
         customCard.addView(sizeLabel, marginTop(12));
-        sizeSeek = makeSeek(140, Prefs.getScale(this) - 60); // 60..200%
+        sizeSeek = makeSeek(140, Prefs.getScale(this) - 60);
         customCard.addView(sizeSeek, marginTop(4));
 
         TextView resetBtn = makeText("Réinitialiser la position", 13, Color.parseColor("#4ADE80"), true);
@@ -215,18 +213,16 @@ public class MainActivity extends Activity {
             refreshPreviewAndOverlay();
         });
         customCard.addView(resetBtn);
-        root.addView(customCard, marginTop(14));
+        root.addView(customCard, marginTop(10));
 
-        // Note
         TextView note = makeText(
-                "Note : c'est un overlay 100 % graphique qui ne modifie pas la vraie batterie. "
-                        + "Sur HyperOS, si rien n'apparaît au-dessus, autorise « Superposer à d'autres applis » "
-                        + "et « Fenêtres pop-up en arrière-plan » dans les infos de l'application.",
+                "Comment l'afficher DEVANT la vraie batterie : active BattFake dans Accessibilité "
+                        + "(Paramètres → Paramètres supplémentaires → Accessibilité → Applications téléchargées → BattFake). "
+                        + "100 % graphique, aucune donnée lue.",
                 12, Color.parseColor("#6E737E"), false);
         note.setLineSpacing(dp(2), 1f);
         root.addView(note, marginTop(16));
 
-        // Wire listeners
         valueInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -260,7 +256,7 @@ public class MainActivity extends Activity {
         rebuildColorChips();
         refreshLabels();
         refreshPreviewAndOverlay();
-        refreshToggleButton();
+        refreshStateUI();
 
         setContentView(scroll);
     }
@@ -268,43 +264,25 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        refreshToggleButton();
+        refreshStateUI();
+        refreshPreviewAndOverlay();
     }
 
     private void onToggleClicked() {
-        if (Prefs.isRunning(this)) {
-            stopService(new Intent(this, BatteryOverlayService.class));
-            Prefs.of(this).edit().putBoolean(Prefs.KEY_RUNNING, false).apply();
-            refreshToggleButton();
+        if (!BatteryAccessibilityService.isServiceConnected()) {
+            openAccessibilitySettings();
             return;
         }
-        if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, "Autorise « Superposer à d'autres applis »", Toast.LENGTH_LONG).show();
-            Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + getPackageName()));
-            startActivityForResult(intent, REQ_OVERLAY);
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
-        }
-        startOverlayService();
+        boolean next = !Prefs.isRunning(this);
+        Prefs.of(this).edit().putBoolean(Prefs.KEY_RUNNING, next).apply();
+        BatteryAccessibilityService.refresh();
+        refreshStateUI();
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_OVERLAY && Settings.canDrawOverlays(this)) {
-            startOverlayService();
-        }
-    }
-
-    private void startOverlayService() {
-        Intent svc = new Intent(this, BatteryOverlayService.class);
-        startForegroundService(svc);
-        Prefs.of(this).edit().putBoolean(Prefs.KEY_RUNNING, true).apply();
-        refreshToggleButton();
+    private void openAccessibilitySettings() {
+        Toast.makeText(this, "Applications téléchargées → BattFake → Activer", Toast.LENGTH_LONG).show();
+        Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        startActivity(intent);
     }
 
     private void refreshPreviewAndOverlay() {
@@ -316,21 +294,32 @@ public class MainActivity extends Activity {
                 Prefs.isMaskBg(this),
                 Prefs.getScale(this)
         );
-        if (Prefs.isRunning(this) && Settings.canDrawOverlays(this)) {
-            Intent svc = new Intent(this, BatteryOverlayService.class)
-                    .setAction(BatteryOverlayService.ACTION_UPDATE);
-            startForegroundService(svc);
-        }
+        BatteryAccessibilityService.refresh();
     }
 
-    private void refreshToggleButton() {
-        boolean running = Prefs.isRunning(this);
-        if (running) {
-            toggleBtn.setText("Arrêter l'overlay");
+    private void refreshStateUI() {
+        boolean connected = BatteryAccessibilityService.isServiceConnected();
+        boolean running = connected && Prefs.isRunning(this);
+
+        if (!connected) {
+            statusPill.setText("Accessibilité OFF");
+            statusPill.setTextColor(Color.parseColor("#FCA5A5"));
+            statusPill.setBackground(rounded(Color.parseColor("#3B1418"), dp(12), Color.TRANSPARENT, 0));
+            toggleBtn.setText("Activer dans Accessibilité");
+            toggleBtn.setTextColor(Color.parseColor("#0A0B0D"));
+            toggleBtn.setBackground(rounded(Color.parseColor("#4ADE80"), dp(14), Color.TRANSPARENT, 0));
+        } else if (running) {
+            statusPill.setText("Affiché");
+            statusPill.setTextColor(Color.parseColor("#86EFAC"));
+            statusPill.setBackground(rounded(Color.parseColor("#143B24"), dp(12), Color.TRANSPARENT, 0));
+            toggleBtn.setText("Masquer la fausse batterie");
             toggleBtn.setTextColor(Color.WHITE);
             toggleBtn.setBackground(rounded(Color.parseColor("#EF4444"), dp(14), Color.TRANSPARENT, 0));
         } else {
-            toggleBtn.setText("Activer sur la barre d'état");
+            statusPill.setText("Prêt");
+            statusPill.setTextColor(Color.parseColor("#FDE68A"));
+            statusPill.setBackground(rounded(Color.parseColor("#3B2F14"), dp(12), Color.TRANSPARENT, 0));
+            toggleBtn.setText("Afficher sur la barre d'état");
             toggleBtn.setTextColor(Color.parseColor("#0A0B0D"));
             toggleBtn.setBackground(rounded(Color.parseColor("#4ADE80"), dp(14), Color.TRANSPARENT, 0));
         }

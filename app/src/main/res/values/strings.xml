@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BattFake</string>
+    <string name="a11y_desc">Affiche la fausse pastille de batterie par-dessus la barre d\'état (100 % graphique, ne lit aucun contenu d\'écran).</string>
+</resources>
