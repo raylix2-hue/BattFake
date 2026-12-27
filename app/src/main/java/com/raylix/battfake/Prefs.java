@@ -6,10 +6,10 @@ import android.content.SharedPreferences;
 public final class Prefs {
     public static final String FILE = "battfake_prefs";
     public static final String KEY_VALUE = "value";
-    public static final String KEY_STYLE = "style";         // 0 = pill, 1 = text, 2 = icon+text
-    public static final String KEY_COLOR = "color";         // 0 = dark(white on black), 1 = light(black on white), 2 = green, 3 = red, 4 = transparent
+    public static final String KEY_STYLE = "style";         // 0 = pastille remplie, 1 = icône+texte, 2 = texte seul
+    public static final String KEY_COLOR = "color";         // 0 = auto (rouge/orange/vert), 1 = blanc, 2 = noir
     public static final String KEY_CHARGING = "charging";
-    public static final String KEY_MASK_BG = "mask_bg";     // draw solid backdrop behind badge to hide real icon
+    public static final String KEY_MASK_BG = "mask_bg";     // fond discret derrière (false par défaut)
     public static final String KEY_OFFSET_X = "offset_x";   // dp from right edge
     public static final String KEY_OFFSET_Y = "offset_y";   // dp from top edge
     public static final String KEY_SCALE = "scale";         // percent 60..200
@@ -23,7 +23,7 @@ public final class Prefs {
     }
 
     public static String getValue(Context ctx) {
-        return of(ctx).getString(KEY_VALUE, "10000");
+        return of(ctx).getString(KEY_VALUE, "50");
     }
 
     public static int getStyle(Context ctx) {
@@ -39,7 +39,7 @@ public final class Prefs {
     }
 
     public static boolean isMaskBg(Context ctx) {
-        return of(ctx).getBoolean(KEY_MASK_BG, true);
+        return of(ctx).getBoolean(KEY_MASK_BG, false);
     }
 
     public static int getOffsetX(Context ctx) {

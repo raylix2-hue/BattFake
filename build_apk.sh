@@ -68,8 +68,8 @@ fi
   --ks-pass pass:android \
   --key-pass pass:android \
   --ks-key-alias androiddebugkey \
-  --out build/BattFake-1.1.0.apk \
+  --out build/BattFake-1.2.0.apk \
   build/apk/aligned.apk
 
-"$BUILD_TOOLS/apksigner" verify --verbose build/BattFake-1.1.0.apk
-ls -lh build/BattFake-1.1.0.apk
+"$BUILD_TOOLS/apksigner" verify --verbose build/BattFake-1.2.0.apk
+ls -lh build/BattFake-1.2.0.apk

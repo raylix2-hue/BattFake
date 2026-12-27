@@ -2,6 +2,7 @@ package com.raylix.battfake;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -16,190 +17,179 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
 
 public class MainActivity extends Activity {
+    private static final int BG_CREAM = Color.parseColor("#FAF8F4");
+    private static final int CARD_WHITE = Color.parseColor("#FFFFFF");
+    private static final int INK = Color.parseColor("#18181B");
+    private static final int MUTED = Color.parseColor("#8A8780");
+    private static final int CHIP_IDLE = Color.parseColor("#F1EEE8");
+    private static final int GREEN = Color.parseColor("#34C759");
+    private static final int ORANGE = Color.parseColor("#FF9500");
+    private static final int RED = Color.parseColor("#FF3B30");
+
     private BatteryBadgeView previewBadge;
     private EditText valueInput;
     private Button toggleBtn;
-    private TextView statusPill;
+    private View statusDot;
     private TextView xLabel, yLabel, sizeLabel;
     private SeekBar xSeek, ySeek, sizeSeek;
     private Switch chargingSwitch, maskSwitch;
-    private LinearLayout styleRow, colorRow;
+    private LinearLayout styleRow, colorRow, presetRow;
 
-    private final String[] PRESETS = {"-2", "0", "1", "69", "100", "999", "10000"};
-    private final String[] STYLES = {"Pastille", "Texte", "Icône + Texte"};
-    private final String[] COLORS = {"Sombre", "Clair", "Vert", "Rouge", "Transp."};
+    private final String[] PRESETS = {"-2", "10", "50", "100", "10000"};
+    private final String[] STYLES = {"Pastille", "Icône", "Texte"};
+    private final String[] COLORS = {"Auto", "Blanc", "Noir"};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.parseColor("#0A0B0D"));
+        scroll.setBackgroundColor(BG_CREAM);
         scroll.setFillViewport(true);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(24), dp(20), dp(36));
+        root.setPadding(dp(22), dp(28), dp(22), dp(36));
         scroll.addView(root);
 
-        // Header with minimalist logo
+        // Minimal header
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
+
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.mipmap.ic_launcher);
-        LinearLayout.LayoutParams lpLogo = new LinearLayout.LayoutParams(dp(44), dp(44));
+        LinearLayout.LayoutParams lpLogo = new LinearLayout.LayoutParams(dp(40), dp(40));
         lpLogo.rightMargin = dp(12);
         header.addView(logo, lpLogo);
 
-        LinearLayout titleBox = new LinearLayout(this);
-        titleBox.setOrientation(LinearLayout.VERTICAL);
-        TextView title = makeText("BattFake", 22, Color.WHITE, true);
-        TextView subtitle = makeText("Au-dessus de la barre d'état • sans root", 13, Color.parseColor("#8E929B"), false);
-        titleBox.addView(title);
-        titleBox.addView(subtitle);
-        header.addView(titleBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView title = makeText("BattFake", 24, INK, true);
+        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        statusPill = makeText("Inactif", 11, Color.parseColor("#FCA5A5"), true);
-        statusPill.setPadding(dp(10), dp(5), dp(10), dp(5));
-        statusPill.setBackground(rounded(Color.parseColor("#3B1418"), dp(12), Color.TRANSPARENT, 0));
-        header.addView(statusPill);
+        statusDot = new View(this);
+        header.addView(statusDot, new LinearLayout.LayoutParams(dp(10), dp(10)));
         root.addView(header);
 
-        // Live preview card
-        LinearLayout previewCard = makeCard(dp(18), dp(18));
-        LinearLayout fakeBar = new LinearLayout(this);
-        fakeBar.setOrientation(LinearLayout.HORIZONTAL);
-        fakeBar.setGravity(Gravity.CENTER_VERTICAL);
-        fakeBar.setPadding(dp(16), dp(12), dp(16), dp(12));
-        fakeBar.setBackground(rounded(Color.parseColor("#000000"), dp(14), Color.parseColor("#24262B"), dp(1)));
-        fakeBar.addView(makeText("21:30", 13, Color.WHITE, true));
-        fakeBar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        fakeBar.addView(makeText("5G  ", 11, Color.parseColor("#D0D3D9"), true));
+        // Clean borderless preview pill card
+        LinearLayout previewCard = makeCard(dp(22), dp(22));
+        previewCard.setGravity(Gravity.CENTER);
+        LinearLayout previewBar = new LinearLayout(this);
+        previewBar.setOrientation(LinearLayout.HORIZONTAL);
+        previewBar.setGravity(Gravity.CENTER_VERTICAL);
+        previewBar.setPadding(dp(18), dp(14), dp(18), dp(14));
+        previewBar.setBackground(rounded(Color.parseColor("#141416"), dp(22)));
+        previewBar.addView(makeText("21:30", 13, Color.WHITE, true));
+        previewBar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         previewBadge = new BatteryBadgeView(this);
-        fakeBar.addView(previewBadge);
-        previewCard.addView(makeLabel("APERÇU BARRE D'ÉTAT"));
-        LinearLayout.LayoutParams lpBar = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lpBar.topMargin = dp(10);
-        previewCard.addView(fakeBar, lpBar);
-        root.addView(previewCard, marginTop(18));
+        previewBar.addView(previewBadge);
+        previewCard.addView(previewBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(previewCard, marginTop(22));
 
-        // Input card
-        LinearLayout inputCard = makeCard(dp(18), dp(18));
-        inputCard.addView(makeLabel("POURCENTAGE AFFICHÉ"));
+        // Big clean number card
+        LinearLayout inputCard = makeCard(dp(22), dp(18));
         LinearLayout inputRow = new LinearLayout(this);
         inputRow.setOrientation(LinearLayout.HORIZONTAL);
-        inputRow.setGravity(Gravity.CENTER_VERTICAL);
+        inputRow.setGravity(Gravity.CENTER);
+
         valueInput = new EditText(this);
         valueInput.setText(Prefs.getValue(this));
-        valueInput.setHint("-2, 10000...");
-        valueInput.setHintTextColor(Color.parseColor("#555963"));
-        valueInput.setTextColor(Color.WHITE);
-        valueInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        valueInput.setHint("50");
+        valueInput.setHintTextColor(Color.parseColor("#C7C3BB"));
+        valueInput.setTextColor(INK);
+        valueInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44);
+        valueInput.setGravity(Gravity.CENTER);
         valueInput.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         valueInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
         valueInput.setBackground(null);
         valueInput.setSingleLine(true);
-        inputRow.addView(valueInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        inputRow.addView(makeText("%", 24, Color.parseColor("#4ADE80"), true));
-        LinearLayout.LayoutParams lpIn = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lpIn.topMargin = dp(4);
-        inputCard.addView(inputRow, lpIn);
+        valueInput.setPadding(0, 0, dp(4), 0);
+        inputRow.addView(valueInput);
+        inputRow.addView(makeText("%", 28, GREEN, true));
+        inputCard.addView(inputRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        HorizontalScrollView presetScroll = new HorizontalScrollView(this);
-        presetScroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout presetRow = new LinearLayout(this);
+        presetRow = new LinearLayout(this);
         presetRow.setOrientation(LinearLayout.HORIZONTAL);
+        presetRow.setGravity(Gravity.CENTER);
         for (String preset : PRESETS) {
-            TextView chip = makeChip(preset + "%", false);
+            TextView chip = makeChip(preset, false);
             chip.setOnClickListener(v -> {
                 valueInput.setText(preset);
                 valueInput.setSelection(preset.length());
             });
-            presetRow.addView(chip, marginRight(8));
+            LinearLayout.LayoutParams lpChip = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lpChip.leftMargin = dp(4);
+            lpChip.rightMargin = dp(4);
+            chip.setGravity(Gravity.CENTER);
+            presetRow.addView(chip, lpChip);
         }
-        presetScroll.addView(presetRow);
-        LinearLayout.LayoutParams lpPre = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lpPre.topMargin = dp(12);
-        inputCard.addView(presetScroll, lpPre);
-        root.addView(inputCard, marginTop(14));
+        inputCard.addView(presetRow, marginTop(14));
+        root.addView(inputCard, marginTop(16));
 
-        // Primary action button
+        // Primary smooth pill button
         toggleBtn = new Button(this);
         toggleBtn.setAllCaps(false);
-        toggleBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        toggleBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         toggleBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        toggleBtn.setPadding(dp(16), dp(14), dp(16), dp(14));
+        toggleBtn.setPadding(dp(18), dp(16), dp(18), dp(16));
+        toggleBtn.setStateListAnimator(null);
         toggleBtn.setOnClickListener(v -> onToggleClicked());
-        root.addView(toggleBtn, marginTop(14));
+        root.addView(toggleBtn, marginTop(16));
 
-        // Secondary button to open accessibility settings anytime
-        TextView openA11y = makeText("Ouvrir les paramètres d'Accessibilité", 13, Color.parseColor("#8E929B"), false);
-        openA11y.setGravity(Gravity.CENTER);
-        openA11y.setPadding(0, dp(10), 0, dp(4));
-        openA11y.setOnClickListener(v -> openAccessibilitySettings());
-        root.addView(openA11y);
+        // Clean compact controls card
+        LinearLayout customCard = makeCard(dp(20), dp(18));
 
-        // Customization card
-        LinearLayout customCard = makeCard(dp(18), dp(18));
-        customCard.addView(makeLabel("STYLE"));
         styleRow = new LinearLayout(this);
         styleRow.setOrientation(LinearLayout.HORIZONTAL);
-        customCard.addView(styleRow, marginTop(8));
+        customCard.addView(styleRow);
 
-        customCard.addView(makeLabel("COULEUR"), marginTop(16));
-        HorizontalScrollView colorScroll = new HorizontalScrollView(this);
-        colorScroll.setHorizontalScrollBarEnabled(false);
         colorRow = new LinearLayout(this);
         colorRow.setOrientation(LinearLayout.HORIZONTAL);
-        colorScroll.addView(colorRow);
-        customCard.addView(colorScroll, marginTop(8));
+        customCard.addView(colorRow, marginTop(12));
 
-        chargingSwitch = makeSwitch("Icône de charge (éclair)", Prefs.isCharging(this));
+        LinearLayout switchRow = new LinearLayout(this);
+        switchRow.setOrientation(LinearLayout.HORIZONTAL);
+        chargingSwitch = makeSwitch("Éclair", Prefs.isCharging(this));
         chargingSwitch.setOnCheckedChangeListener((b, checked) -> {
             Prefs.of(this).edit().putBoolean(Prefs.KEY_CHARGING, checked).apply();
             refreshPreviewAndOverlay();
         });
-        customCard.addView(chargingSwitch, marginTop(16));
-
-        maskSwitch = makeSwitch("Masquer la vraie batterie derrière", Prefs.isMaskBg(this));
+        maskSwitch = makeSwitch("Fond", Prefs.isMaskBg(this));
         maskSwitch.setOnCheckedChangeListener((b, checked) -> {
             Prefs.of(this).edit().putBoolean(Prefs.KEY_MASK_BG, checked).apply();
             refreshPreviewAndOverlay();
         });
-        customCard.addView(maskSwitch, marginTop(10));
+        switchRow.addView(chargingSwitch, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        switchRow.addView(maskSwitch, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        customCard.addView(switchRow, marginTop(16));
 
-        xLabel = makeText("", 13, Color.parseColor("#C6CAD2"), false);
+        xLabel = makeText("", 12, MUTED, true);
         customCard.addView(xLabel, marginTop(16));
         xSeek = makeSeek(250, Prefs.getOffsetX(this));
-        customCard.addView(xSeek, marginTop(4));
+        customCard.addView(xSeek, marginTop(2));
 
-        yLabel = makeText("", 13, Color.parseColor("#C6CAD2"), false);
-        customCard.addView(yLabel, marginTop(12));
+        yLabel = makeText("", 12, MUTED, true);
+        customCard.addView(yLabel, marginTop(10));
         ySeek = makeSeek(120, Prefs.getOffsetY(this));
-        customCard.addView(ySeek, marginTop(4));
+        customCard.addView(ySeek, marginTop(2));
 
-        sizeLabel = makeText("", 13, Color.parseColor("#C6CAD2"), false);
-        customCard.addView(sizeLabel, marginTop(12));
+        sizeLabel = makeText("", 12, MUTED, true);
+        customCard.addView(sizeLabel, marginTop(10));
         sizeSeek = makeSeek(140, Prefs.getScale(this) - 60);
-        customCard.addView(sizeSeek, marginTop(4));
+        customCard.addView(sizeSeek, marginTop(2));
 
-        TextView resetBtn = makeText("Réinitialiser la position", 13, Color.parseColor("#4ADE80"), true);
-        resetBtn.setPadding(0, dp(14), 0, dp(2));
+        TextView resetBtn = makeText("Réinitialiser", 13, MUTED, true);
         resetBtn.setGravity(Gravity.CENTER);
+        resetBtn.setPadding(0, dp(14), 0, dp(2));
         resetBtn.setOnClickListener(v -> {
             xSeek.setProgress(12);
             ySeek.setProgress(10);
@@ -213,16 +203,9 @@ public class MainActivity extends Activity {
             refreshPreviewAndOverlay();
         });
         customCard.addView(resetBtn);
-        root.addView(customCard, marginTop(10));
+        root.addView(customCard, marginTop(16));
 
-        TextView note = makeText(
-                "Comment l'afficher DEVANT la vraie batterie : active BattFake dans Accessibilité "
-                        + "(Paramètres → Paramètres supplémentaires → Accessibilité → Applications téléchargées → BattFake). "
-                        + "100 % graphique, aucune donnée lue.",
-                12, Color.parseColor("#6E737E"), false);
-        note.setLineSpacing(dp(2), 1f);
-        root.addView(note, marginTop(16));
-
+        // Listeners
         valueInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -270,19 +253,13 @@ public class MainActivity extends Activity {
 
     private void onToggleClicked() {
         if (!BatteryAccessibilityService.isServiceConnected()) {
-            openAccessibilitySettings();
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
             return;
         }
         boolean next = !Prefs.isRunning(this);
         Prefs.of(this).edit().putBoolean(Prefs.KEY_RUNNING, next).apply();
         BatteryAccessibilityService.refresh();
         refreshStateUI();
-    }
-
-    private void openAccessibilitySettings() {
-        Toast.makeText(this, "Applications téléchargées → BattFake → Activer", Toast.LENGTH_LONG).show();
-        Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-        startActivity(intent);
     }
 
     private void refreshPreviewAndOverlay() {
@@ -302,33 +279,27 @@ public class MainActivity extends Activity {
         boolean running = connected && Prefs.isRunning(this);
 
         if (!connected) {
-            statusPill.setText("Accessibilité OFF");
-            statusPill.setTextColor(Color.parseColor("#FCA5A5"));
-            statusPill.setBackground(rounded(Color.parseColor("#3B1418"), dp(12), Color.TRANSPARENT, 0));
-            toggleBtn.setText("Activer dans Accessibilité");
-            toggleBtn.setTextColor(Color.parseColor("#0A0B0D"));
-            toggleBtn.setBackground(rounded(Color.parseColor("#4ADE80"), dp(14), Color.TRANSPARENT, 0));
-        } else if (running) {
-            statusPill.setText("Affiché");
-            statusPill.setTextColor(Color.parseColor("#86EFAC"));
-            statusPill.setBackground(rounded(Color.parseColor("#143B24"), dp(12), Color.TRANSPARENT, 0));
-            toggleBtn.setText("Masquer la fausse batterie");
+            statusDot.setBackground(rounded(RED, dp(5)));
+            toggleBtn.setText("Activer");
             toggleBtn.setTextColor(Color.WHITE);
-            toggleBtn.setBackground(rounded(Color.parseColor("#EF4444"), dp(14), Color.TRANSPARENT, 0));
+            toggleBtn.setBackground(rounded(INK, dp(24)));
+        } else if (running) {
+            statusDot.setBackground(rounded(GREEN, dp(5)));
+            toggleBtn.setText("Masquer");
+            toggleBtn.setTextColor(INK);
+            toggleBtn.setBackground(rounded(Color.parseColor("#EAE6DE"), dp(24)));
         } else {
-            statusPill.setText("Prêt");
-            statusPill.setTextColor(Color.parseColor("#FDE68A"));
-            statusPill.setBackground(rounded(Color.parseColor("#3B2F14"), dp(12), Color.TRANSPARENT, 0));
-            toggleBtn.setText("Afficher sur la barre d'état");
-            toggleBtn.setTextColor(Color.parseColor("#0A0B0D"));
-            toggleBtn.setBackground(rounded(Color.parseColor("#4ADE80"), dp(14), Color.TRANSPARENT, 0));
+            statusDot.setBackground(rounded(ORANGE, dp(5)));
+            toggleBtn.setText("Afficher");
+            toggleBtn.setTextColor(Color.WHITE);
+            toggleBtn.setBackground(rounded(GREEN, dp(24)));
         }
     }
 
     private void refreshLabels() {
-        xLabel.setText("Position horizontale (depuis la droite) : " + Prefs.getOffsetX(this) + " dp");
-        yLabel.setText("Position verticale (depuis le haut) : " + Prefs.getOffsetY(this) + " dp");
-        sizeLabel.setText("Taille : " + Prefs.getScale(this) + "%");
+        xLabel.setText("X  " + Prefs.getOffsetX(this));
+        yLabel.setText("Y  " + Prefs.getOffsetY(this));
+        sizeLabel.setText("Taille  " + Prefs.getScale(this) + "%");
     }
 
     private void rebuildStyleChips() {
@@ -337,12 +308,16 @@ public class MainActivity extends Activity {
         for (int i = 0; i < STYLES.length; i++) {
             final int idx = i;
             TextView chip = makeChip(STYLES[i], i == current);
+            chip.setGravity(Gravity.CENTER);
             chip.setOnClickListener(v -> {
                 Prefs.of(this).edit().putInt(Prefs.KEY_STYLE, idx).apply();
                 rebuildStyleChips();
                 refreshPreviewAndOverlay();
             });
-            styleRow.addView(chip, marginRight(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.leftMargin = i == 0 ? 0 : dp(4);
+            lp.rightMargin = i == STYLES.length - 1 ? 0 : dp(4);
+            styleRow.addView(chip, lp);
         }
     }
 
@@ -352,12 +327,16 @@ public class MainActivity extends Activity {
         for (int i = 0; i < COLORS.length; i++) {
             final int idx = i;
             TextView chip = makeChip(COLORS[i], i == current);
+            chip.setGravity(Gravity.CENTER);
             chip.setOnClickListener(v -> {
                 Prefs.of(this).edit().putInt(Prefs.KEY_COLOR, idx).apply();
                 rebuildColorChips();
                 refreshPreviewAndOverlay();
             });
-            colorRow.addView(chip, marginRight(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.leftMargin = i == 0 ? 0 : dp(4);
+            lp.rightMargin = i == COLORS.length - 1 ? 0 : dp(4);
+            colorRow.addView(chip, lp);
         }
     }
 
@@ -365,14 +344,9 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(padH, padV, padH, padV);
-        card.setBackground(rounded(Color.parseColor("#14161A"), dp(18), Color.parseColor("#23262D"), dp(1)));
+        card.setBackground(rounded(CARD_WHITE, dp(24)));
+        card.setElevation(dp(2));
         return card;
-    }
-
-    private TextView makeLabel(String s) {
-        TextView tv = makeText(s, 11, Color.parseColor("#7D828C"), true);
-        tv.setLetterSpacing(0.08f);
-        return tv;
     }
 
     private TextView makeText(String s, float sp, int color, boolean bold) {
@@ -385,22 +359,23 @@ public class MainActivity extends Activity {
     }
 
     private TextView makeChip(String s, boolean selected) {
-        TextView tv = makeText(s, 13, selected ? Color.parseColor("#0A0B0D") : Color.parseColor("#D8DCE3"), selected);
-        tv.setPadding(dp(14), dp(8), dp(14), dp(8));
-        tv.setBackground(rounded(
-                selected ? Color.parseColor("#4ADE80") : Color.parseColor("#1E2026"),
-                dp(20),
-                selected ? Color.TRANSPARENT : Color.parseColor("#2B2E36"),
-                dp(1)));
+        TextView tv = makeText(s, 13, selected ? Color.WHITE : INK, selected);
+        tv.setPadding(dp(10), dp(9), dp(10), dp(9));
+        tv.setBackground(rounded(selected ? INK : CHIP_IDLE, dp(16)));
         return tv;
     }
 
     private Switch makeSwitch(String label, boolean checked) {
         Switch sw = new Switch(this);
         sw.setText(label);
-        sw.setTextColor(Color.parseColor("#E5E7EB"));
+        sw.setTextColor(INK);
         sw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         sw.setChecked(checked);
+        sw.setThumbTintList(ColorStateList.valueOf(Color.WHITE));
+        sw.setTrackTintList(new ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
+                new int[]{GREEN, Color.parseColor("#DFDBD2")}
+        ));
         return sw;
     }
 
@@ -408,16 +383,16 @@ public class MainActivity extends Activity {
         SeekBar sb = new SeekBar(this);
         sb.setMax(max);
         sb.setProgress(Math.max(0, Math.min(max, progress)));
+        sb.setProgressTintList(ColorStateList.valueOf(INK));
+        sb.setThumbTintList(ColorStateList.valueOf(INK));
+        sb.setProgressBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#E6E2DA")));
         return sb;
     }
 
-    private GradientDrawable rounded(int bg, int radius, int stroke, int strokeW) {
+    private GradientDrawable rounded(int bg, int radius) {
         GradientDrawable gd = new GradientDrawable();
         gd.setColor(bg);
         gd.setCornerRadius(radius);
-        if (strokeW > 0) {
-            gd.setStroke(strokeW, stroke);
-        }
         return gd;
     }
 
@@ -425,13 +400,6 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(dpVal);
-        return lp;
-    }
-
-    private LinearLayout.LayoutParams marginRight(int dpVal) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.rightMargin = dp(dpVal);
         return lp;
     }
 
