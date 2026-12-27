@@ -5,37 +5,40 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.View;
 
 public class BatteryBadgeView extends View {
     private String valueText = "50";
-    private int style = 0;        // 0 = filled pill, 1 = icon + text, 2 = text only
-    private int colorMode = 0;    // 0 = auto (red/orange/green), 1 = white, 2 = dark
+    private int style = 0;        // 0 = pastille remplie, 1 = icône + texte, 2 = texte seul
+    private int colorMode = 0;    // 0 = auto (mat), 1 = blanc (mat), 2 = noir (mat), 3 = transparent
     private boolean charging = false;
     private boolean maskBg = false;
     private float scaleFactor = 1.0f;
 
     private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint boltPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final PorterDuffXfermode srcIn = new PorterDuffXfermode(PorterDuff.Mode.SRC_IN);
     private final RectF rect = new RectF();
-    private final Path clipPath = new Path();
+    private final RectF layerRect = new RectF();
     private final Path boltPath = new Path();
 
     public BatteryBadgeView(Context context) {
         super(context);
-        strokePaint.setStyle(Paint.Style.STROKE);
-        pillPaint.setStyle(Paint.Style.FILL);
+        trackPaint.setStyle(Paint.Style.FILL);
         fillPaint.setStyle(Paint.Style.FILL);
         bgPaint.setStyle(Paint.Style.FILL);
         boltPaint.setStyle(Paint.Style.FILL);
         textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setSubpixelText(true);
+        setLayerType(LAYER_TYPE_SOFTWARE, null); // guarantees razor-sharp anti-aliased SRC_IN masking
     }
 
     public void update(String value, int style, int colorMode, boolean charging, boolean maskBg, int scalePercent) {
@@ -71,7 +74,7 @@ public class BatteryBadgeView extends View {
 
     private int getAccentColor() {
         if (colorMode == 1) return Color.WHITE;
-        if (colorMode == 2) return Color.parseColor("#1C1C1E");
+        if (colorMode == 2) return Color.parseColor("#18181B");
         double v = parseValue();
         if (charging) return Color.parseColor("#34C759");
         if (v <= 15) return Color.parseColor("#FF3B30");
@@ -79,9 +82,10 @@ public class BatteryBadgeView extends View {
         return Color.parseColor("#34C759");
     }
 
-    private int getTrackColor() {
-        if (colorMode == 2) return Color.parseColor("#24000000");
-        return Color.parseColor("#388E8E93");
+    private int getMatteTrackColor() {
+        if (colorMode == 3) return Color.parseColor("#4D8E8E93"); // only transparent when explicitly selected
+        if (colorMode == 2) return Color.parseColor("#E6E2DA");   // matte warm cream-gray
+        return Color.parseColor("#2B2B2E");                       // solid matte dark charcoal
     }
 
     @Override
@@ -90,20 +94,20 @@ public class BatteryBadgeView extends View {
         float padV = dp(2f);
 
         if (style == 0) {
-            textPaint.setTextSize(dp(9.8f));
+            textPaint.setTextSize(dp(9.6f));
             float tw = textPaint.measureText(valueText);
             float boltW = charging ? dp(7f) : 0f;
-            float pillW = Math.max(dp(29f), tw + boltW + dp(11f));
-            float pillH = dp(14.5f);
-            float nubW = dp(2f);
-            int w = (int) Math.ceil(pillW + nubW + dp(1f) + padH * 2f);
+            float pillW = Math.max(dp(30f), tw + boltW + dp(12f));
+            float pillH = dp(15f);
+            float nubW = dp(2.2f);
+            int w = (int) Math.ceil(pillW + nubW + dp(1.2f) + padH * 2f);
             int h = (int) Math.ceil(pillH + padV * 2f);
             setMeasuredDimension(w, h);
         } else if (style == 1) {
             textPaint.setTextSize(dp(11.5f));
             float tw = textPaint.measureText(valueText + "%");
-            float iconW = dp(20f);
-            float gap = dp(4f);
+            float iconW = dp(21f);
+            float gap = dp(4.5f);
             float boltW = charging ? dp(7f) : 0f;
             int w = (int) Math.ceil(iconW + gap + tw + boltW + padH * 2.2f);
             int h = (int) Math.ceil(dp(16f) + padV * 2f);
@@ -118,6 +122,33 @@ public class BatteryBadgeView extends View {
         }
     }
 
+    /**
+     * Draws a solid matte rounded pill with a silky anti-aliased proportional fill bar
+     * using PorterDuff SRC_IN (zero jagged clipPath edges).
+     */
+    private void drawMattePill(Canvas canvas, float left, float top, float right, float bottom,
+                               float radius, int trackColor, int fillColor, float ratio) {
+        layerRect.set(left - 1f, top - 1f, right + 1f, bottom + 1f);
+        int sc = canvas.saveLayer(layerRect, null);
+
+        // Base rounded shape (solid matte track)
+        trackPaint.setXfermode(null);
+        trackPaint.setColor(trackColor);
+        rect.set(left, top, right, bottom);
+        canvas.drawRoundRect(rect, radius, radius, trackPaint);
+
+        // Proportional fill masked cleanly with anti-aliased SRC_IN
+        if (ratio > 0f) {
+            fillPaint.setXfermode(srcIn);
+            fillPaint.setColor(fillColor);
+            float fillRight = left + (right - left) * ratio;
+            canvas.drawRect(left, top, fillRight, bottom, fillPaint);
+            fillPaint.setXfermode(null);
+        }
+
+        canvas.restoreToCount(sc);
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -126,65 +157,46 @@ public class BatteryBadgeView extends View {
         float cy = h / 2f;
 
         if (maskBg) {
-            bgPaint.setColor(colorMode == 2 ? Color.parseColor("#FAF8F4") : Color.parseColor("#E6000000"));
+            bgPaint.setColor(colorMode == 2 ? Color.parseColor("#FAF8F4") : Color.parseColor("#000000"));
             rect.set(0f, 0f, w, h);
-            canvas.drawRoundRect(rect, dp(7f), dp(7f), bgPaint);
+            canvas.drawRoundRect(rect, dp(6f), dp(6f), bgPaint);
         }
 
         float padH = dp(3f);
         int accent = getAccentColor();
+        int track = getMatteTrackColor();
         float ratio = computeFillRatio();
+        double val = parseValue();
 
         if (style == 0) {
-            // Soft filled HyperOS/iOS style pill with proportional dynamic fill
-            float pillH = dp(14.5f);
-            float nubW = dp(2f);
-            float nubH = dp(5.4f);
-            float pillW = w - padH * 2f - nubW - dp(1f);
+            float pillH = dp(15f);
+            float nubW = dp(2.2f);
+            float nubH = dp(5.6f);
+            float pillW = w - padH * 2f - nubW - dp(1.2f);
             float left = padH;
             float top = cy - pillH / 2f;
-            float radius = dp(4.6f);
+            float right = left + pillW;
+            float bottom = top + pillH;
+            float radius = dp(4.8f);
 
-            // Soft track background (no harsh black contour!)
-            pillPaint.setColor(getTrackColor());
-            rect.set(left, top, left + pillW, top + pillH);
-            canvas.drawRoundRect(rect, radius, radius, pillPaint);
+            // Clean matte pill + anti-aliased proportional fill
+            drawMattePill(canvas, left, top, right, bottom, radius, track, accent, ratio);
 
-            // Clipped proportional fill bar
-            if (ratio > 0f) {
-                canvas.save();
-                clipPath.reset();
-                clipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
-                canvas.clipPath(clipPath);
-                fillPaint.setColor(accent);
-                rect.set(left, top, left + pillW * ratio, top + pillH);
-                canvas.drawRect(rect, fillPaint);
-                canvas.restore();
-            }
-
-            // Subtle translucent border matching accent tint when low
-            double val = parseValue();
-            if (colorMode == 0 && val <= 15) {
-                strokePaint.setColor(Color.parseColor("#AAFF3B30"));
-                strokePaint.setStrokeWidth(dp(0.9f));
-                rect.set(left, top, left + pillW, top + pillH);
-                canvas.drawRoundRect(rect, radius, radius, strokePaint);
-            }
-
-            // Terminal nub
-            pillPaint.setColor(ratio >= 0.96f ? accent : Color.parseColor("#888E8E93"));
-            float nubLeft = left + pillW + dp(0.9f);
+            // Crisp terminal nub
+            trackPaint.setXfermode(null);
+            trackPaint.setColor(ratio >= 0.96f ? accent : (colorMode == 2 ? Color.parseColor("#B9B4AA") : Color.parseColor("#6E6E73")));
+            float nubLeft = right + dp(1.0f);
             rect.set(nubLeft, cy - nubH / 2f, nubLeft + nubW, cy + nubH / 2f);
-            canvas.drawRoundRect(rect, dp(1f), dp(1f), pillPaint);
+            canvas.drawRoundRect(rect, dp(1.1f), dp(1.1f), trackPaint);
 
-            // Text centered inside pill with crisp contrast
-            textPaint.setTextSize(dp(9.8f));
+            // Text centered inside pill
+            textPaint.setTextSize(dp(9.6f));
             if (colorMode == 1) {
-                textPaint.setColor(ratio > 0.35f ? Color.parseColor("#111214") : Color.WHITE);
+                textPaint.setColor(ratio >= 0.4f ? Color.parseColor("#111214") : Color.WHITE);
             } else if (colorMode == 2) {
-                textPaint.setColor(ratio > 0.35f ? Color.WHITE : Color.parseColor("#1C1C1E"));
+                textPaint.setColor(ratio >= 0.4f ? Color.WHITE : Color.parseColor("#18181B"));
             } else {
-                textPaint.setColor(val <= 15 ? Color.parseColor("#FFECEB") : Color.WHITE);
+                textPaint.setColor((val <= 15 && ratio < 0.4f) ? Color.parseColor("#FF5A52") : Color.WHITE);
             }
             Paint.FontMetrics fm = textPaint.getFontMetrics();
             float textY = cy - (fm.ascent + fm.descent) / 2f;
@@ -193,40 +205,27 @@ public class BatteryBadgeView extends View {
 
             if (charging) {
                 int boltColor = colorMode == 1 ? Color.parseColor("#111214") : Color.WHITE;
-                drawBolt(canvas, left + pillW - dp(4.8f), cy, dp(7.4f), boltColor);
+                drawBolt(canvas, right - dp(5f), cy, dp(7.4f), boltColor);
             }
         } else if (style == 1) {
-            // Minimalist rounded icon (proportional fill) + colored text
-            float iconW = dp(17.5f);
-            float iconH = dp(10.5f);
-            float nubW = dp(1.7f);
+            // Minimalist matte icon (crisp anti-aliased proportional fill) + text
+            float iconW = dp(18.5f);
+            float iconH = dp(11f);
+            float nubW = dp(1.8f);
             float nubH = dp(4.2f);
             float left = padH;
             float top = cy - iconH / 2f;
-            float radius = dp(3f);
+            float right = left + iconW;
+            float bottom = top + iconH;
+            float radius = dp(3.2f);
 
-            // Track
-            pillPaint.setColor(getTrackColor());
-            rect.set(left, top, left + iconW, top + iconH);
-            canvas.drawRoundRect(rect, radius, radius, pillPaint);
+            drawMattePill(canvas, left, top, right, bottom, radius, track, accent, ratio);
 
-            // Fill
-            if (ratio > 0f) {
-                canvas.save();
-                clipPath.reset();
-                clipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
-                canvas.clipPath(clipPath);
-                fillPaint.setColor(accent);
-                rect.set(left, top, left + iconW * ratio, top + iconH);
-                canvas.drawRect(rect, fillPaint);
-                canvas.restore();
-            }
-
-            // Nub
-            pillPaint.setColor(ratio >= 0.96f ? accent : Color.parseColor("#888E8E93"));
-            rect.set(left + iconW + dp(0.7f), cy - nubH / 2f,
-                    left + iconW + dp(0.7f) + nubW, cy + nubH / 2f);
-            canvas.drawRoundRect(rect, dp(0.8f), dp(0.8f), pillPaint);
+            // Crisp terminal nub
+            trackPaint.setXfermode(null);
+            trackPaint.setColor(ratio >= 0.96f ? accent : (colorMode == 2 ? Color.parseColor("#B9B4AA") : Color.parseColor("#6E6E73")));
+            rect.set(right + dp(0.9f), cy - nubH / 2f, right + dp(0.9f) + nubW, cy + nubH / 2f);
+            canvas.drawRoundRect(rect, dp(0.9f), dp(0.9f), trackPaint);
 
             // Text
             String label = valueText + "%";
@@ -234,7 +233,7 @@ public class BatteryBadgeView extends View {
             textPaint.setColor(accent);
             Paint.FontMetrics fm = textPaint.getFontMetrics();
             float textY = cy - (fm.ascent + fm.descent) / 2f;
-            float textStart = left + iconW + nubW + dp(4.2f);
+            float textStart = right + dp(0.9f) + nubW + dp(4.2f);
             float tw = textPaint.measureText(label);
             canvas.drawText(label, textStart + tw / 2f, textY, textPaint);
 

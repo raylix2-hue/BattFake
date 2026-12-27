@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
 
     private final String[] PRESETS = {"-2", "10", "50", "100", "10000"};
     private final String[] STYLES = {"Pastille", "Icône", "Texte"};
-    private final String[] COLORS = {"Auto", "Blanc", "Noir"};
+    private final String[] COLORS = {"Auto", "Blanc", "Noir", "Transp."};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
